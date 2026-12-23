@@ -64,10 +64,10 @@ svg { width: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke
 [open] > summary .seta { rotate: 180deg; }
 .festival::details-content { height: 0; overflow: clip; transition: height .4s cubic-bezier(.2, .8, .2, 1), content-visibility .4s allow-discrete; }
 .festival[open]::details-content { height: auto; }
-.anos { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; padding: .9rem; }
+.anos { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .8rem; padding: .9rem; }
 .ano { display: grid; align-content: start; gap: .5rem; padding: 1.1rem 1.3rem 1.4rem; border-radius: 1.7rem; color: var(--tinta); background: linear-gradient(200deg, #cfe0f2, var(--gelo) 45%, #f2f9fe); transition: transform .25s; }
 a.ano:hover { transform: translateY(-3px); }
-.ano b { font-size: clamp(2.7rem, 12vw, 4.6rem); font-weight: 600; line-height: 1; letter-spacing: -.05em; }
+.ano b { font-size: clamp(2.7rem, 12vw, 4rem); font-weight: 600; line-height: 1; letter-spacing: -.05em; }
 .ano .placar { margin: 0; color: #46565f; }
 .ano .barra { background: #0f171c26; }
 .ano .barra i { background: var(--tinta); }
@@ -155,6 +155,8 @@ footer { margin: 4rem 0 2rem; text-align: center; font-size: .85rem; color: var(
 .aviso { position: fixed; inset: auto 1rem 1rem; z-index: 3; max-width: 30rem; margin: auto; padding: 1rem 1.2rem; border-radius: 1.2rem; background: var(--gelo); color: #7a1f0a; font-weight: 600; }
 
 @media (max-width: 44rem) {
+  .anos { grid-template-columns: 1fr 1fr; }
+  .ano.breve:nth-child(odd) { grid-column: 1 / -1; }
   ul { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; }
   ul { display: flex; gap: .8rem; scroll-padding: 1rem; padding-block: .3rem; }
   #tela li { flex: 0 0 8.6rem; scroll-snap-align: start; }

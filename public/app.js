@@ -9,7 +9,7 @@ const el = (tag, props = {}, ...filhos) => {
 };
 
 // O que está aberto agora. Para liberar outra edição que já está em dados.json, inclua o id aqui.
-const ABERTAS = ['oscar-2026', 'cannes-2026'];
+const ABERTAS = ['oscar-2026', 'oscar-2025', 'cannes-2026'];
 const FESTIVAIS = [
   { id: 'oscar', nome: 'Oscar', sobre: 'Os indicados, categoria por categoria', grupos: 'categorias', emBreve: ['2027'] },
   { id: 'cannes', nome: 'Cannes', sobre: 'A seleção oficial do festival', grupos: 'mostras', emBreve: ['2027'] },
