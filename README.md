@@ -1,6 +1,6 @@
 # Maratona de filmes
 
-Controle do que você já viu do Oscar e de Cannes, com conta por e-mail e senha, progresso geral e por categoria e link para o Letterboxd. As telas são festival, ano e filme.
+Controle do que você já viu do Oscar e de Cannes, com conta por e-mail e senha, progresso geral e por categoria e link para o Letterboxd. As telas são início (festivais, que abrem os anos), edição e filme.
 
 Abertas agora: Oscar 2026 e Cannes 2026. As edições de 2025 já estão em `dados.json`; para abrir, inclua o id em `ABERTAS`, no `public/app.js`. O "2027 em breve" fica em `FESTIVAIS`, no mesmo arquivo.
 

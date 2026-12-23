@@ -82,7 +82,7 @@ async function mudouSessao(sessao) {
   navegar();
 }
 
-/* ---------- telas: #/ → #/oscar → #/oscar-2026 → #/oscar-2026/filme ---------- */
+/* ---------- telas: #/ (ou #/oscar, com o festival já aberto) → #/oscar-2026 → #/oscar-2026/filme ---------- */
 
 const rolagem = {}; // posição de cada tela, para o voltar cair no mesmo lugar
 let rota = '';
@@ -101,8 +101,7 @@ function navegar() {
 
   const [titulo, acima, nos] = filme ? [filme.titulo, `#/${edicao.id}`, telaFilme(edicao, filme)]
     : edicao ? [edicao.nome, `#/${festivalDe(edicao).id}`, telaEdicao(acompanhada(edicao, ocultas), edicao)]
-      : festival ? [festival.nome, '#/', telaFestival(festival)]
-        : ['Maratona de filmes', '', telaInicio()];
+      : ['Maratona de filmes', '', telaInicio(festival)];
   document.title = titulo;
   $('voltar').href = acima || '#/';
   $('voltar').style.visibility = acima ? '' : 'hidden';
@@ -126,35 +125,41 @@ function poster(f) {
 // Só há foto quando o detalhe é o nome de uma pessoa: direção e atuação.
 const retrato = (nome) => dados.fotos[nome] ? [el('img', { className: 'retrato', src: dados.fotos[nome], alt: '', loading: 'lazy', decoding: 'async' })] : [];
 
-function mosaico(edicao, inicio = 0) {
-  const com = filmesDaEdicao(edicao).map((id) => filmes.get(id)).filter((f) => f.poster);
-  return el('span', { className: 'mosaico' }, ...com.slice(inicio, inicio + 4).map(poster));
+const comPoster = (e) => filmesDaEdicao(e).map((id) => filmes.get(id)).filter((f) => f.poster);
+
+function fundo(f) {
+  const n = el('div', { className: 'fundo' });
+  if (f?.poster) n.style.backgroundImage = `url("${f.poster}")`;
+  return n;
 }
 
-function cartao({ href, capa, titulo, apoio, chips, alvo }) {
-  return el('a', { className: 'cartao', href }, capa, el('h2', { textContent: titulo }), el('span', { className: 'apoio', textContent: apoio }),
-    el('span', { className: 'chips' }, ...chips.map((c) => el('span', { textContent: c }))), barra(alvo), conta(alvo, 'botao'));
-}
-
-function telaInicio() {
-  return [cabeca('Maratona de filmes', 'Escolha um festival'), el('div', { className: 'cartoes' }, ...FESTIVAIS.map((f) => {
+function telaInicio(aberto) {
+  return [cabeca('Maratona de filmes', 'Escolha um festival'), el('div', { className: 'festivais' }, ...FESTIVAIS.map((f) => {
     const abertas = edicoesDe(f);
-    return cartao({ href: `#/${f.id}`, capa: mosaico(abertas[0]), titulo: f.nome, apoio: f.sobre, chips: [...abertas.map(anoDe), ...f.emBreve.map((a) => `${a} em breve`)], alvo: f.id });
+    const cartao = el('details', { className: 'festival', open: f === aberto },
+      el('summary', {}, el('span', { className: 'capa' }, ...comPoster(abertas[0]).slice(0, 7).map(poster)),
+        el('span', { className: 'letreiro' }, el('h2', { textContent: f.nome }), el('span', { textContent: f.sobre })), el('span', { className: 'seta' })),
+      el('div', { className: 'anos' },
+        ...abertas.map((e) => el('a', { className: 'ano', href: `#/${e.id}` }, el('b', { textContent: anoDe(e) }), conta(e.id, 'placar'), barra(e.id))),
+        ...f.emBreve.map((ano) => el('div', { className: 'ano breve' }, el('b', { textContent: ano }), el('span', { textContent: 'Em breve' })))));
+    cartao.setAttribute('name', 'festivais'); // abrir um fecha o outro
+    return cartao;
   }))];
 }
 
-function telaFestival(f) {
-  return [cabeca(f.nome, 'Escolha o ano'), el('div', { className: 'cartoes' },
-    ...edicoesDe(f).map((e) => cartao({ href: `#/${e.id}`, capa: mosaico(e, 4), titulo: anoDe(e), apoio: e.nome, chips: [`${filmesDaEdicao(e).length} filmes`, `${e.categorias.length} ${f.grupos}`], alvo: e.id })),
-    ...f.emBreve.map((ano) => el('div', { className: 'cartao breve' }, el('span', { className: 'mosaico' }), el('h2', { textContent: ano }), el('span', { className: 'apoio', textContent: `${f.nome} ${ano}` }), el('span', { className: 'botao', textContent: 'Em breve' }))))];
-}
-
 function telaEdicao(edicao, inteira) {
-  const sala = el('div', { className: 'sala' }, ...filmesDaEdicao(edicao).map((id) => {
-    const cadeira = el('i', { title: filmes.get(id).titulo });
-    cadeira.dataset.cadeira = id;
+  // A sala tem sempre todos os filmes: nos que a pessoa não acompanha, a cadeira já está ocupada.
+  const meus = new Set(filmesDaEdicao(edicao));
+  const sala = el('div', { className: 'sala' }, ...filmesDaEdicao(inteira).map((id) => {
+    const meu = meus.has(id);
+    const cadeira = el('i', { title: filmes.get(id).titulo, className: meu ? '' : 'ocupada' });
+    if (meu) cadeira.dataset.cadeira = id;
     return cadeira;
   }));
+  const legenda = el('p', { className: 'legenda' }, ...[['visto', 'Visto'], ['', 'Falta ver'], ['ocupada', 'Fora das suas escolhas']]
+    .filter(([tipo]) => tipo !== 'ocupada' || sala.querySelector('.ocupada'))
+    .map(([tipo, nome]) => el('span', {}, el('i', { className: tipo }), nome)));
+  legenda.setAttribute('aria-hidden', 'true');
   sala.setAttribute('aria-hidden', 'true');
   const placar = conta(edicao.id, 'placar');
   placar.setAttribute('aria-live', 'polite');
@@ -176,7 +181,7 @@ function telaEdicao(edicao, inteira) {
   const quantas = edicao.categorias.length === inteira.categorias.length ? `Todas as ${grupos}` : `${edicao.categorias.length} de ${inteira.categorias.length} ${grupos}`;
   const escolher = el('button', { type: 'button', id: 'escolher', className: 'pilula', textContent: quantas, onclick: () => abrirEscolha(inteira) });
   escolher.setAttribute('aria-label', `${quantas}. Escolher o que acompanhar`);
-  return [el('div', { className: 'cabeca' }, el('h1', { textContent: edicao.nome, tabIndex: -1 }), placar), escolher, el('div', { className: 'telao' }), sala, filtros, listas];
+  return [fundo(comPoster(edicao)[0]), el('div', { className: 'cabeca' }, el('h1', { textContent: edicao.nome, tabIndex: -1 }), placar), escolher, el('div', { className: 'telao' }), sala, legenda, filtros, listas];
 }
 
 function categorias(edicao) {
@@ -241,15 +246,13 @@ function itemFilme(edicao, indicado) {
 }
 
 function telaFilme(edicao, f) {
-  const fundo = el('div', { className: 'fundo' });
-  if (f.poster) fundo.style.backgroundImage = `url("${f.poster}")`;
   const busca = `https://letterboxd.com/search/films/${encodeURIComponent(f.original ?? f.titulo)}/`;
   const link = el('a', { href: f.letterboxd ?? busca, target: '_blank', rel: 'noopener', textContent: f.letterboxd ? 'Letterboxd' : 'Buscar no Letterboxd' });
   link.setAttribute('aria-label', `${link.textContent} (abre em outra aba)`);
   const ver = el('button', { type: 'button', onclick: () => marcar(f.id, !vistos.has(f.id)) }, el('span', { className: 'sim', textContent: 'Visto' }), el('span', { className: 'nao', textContent: 'Marcar como visto' }));
   ver.dataset.filme = f.id;
   const em = edicao.categorias.flatMap((c) => c.filmes.filter((i) => i.filme === f.id).map((i) => [c.nome, i.detalhe]));
-  return [fundo, el('article', { className: 'filme' }, poster(f), el('p', { className: 'apoio', textContent: edicao.nome }), el('h1', { textContent: f.titulo, tabIndex: -1 }),
+  return [fundo(f), el('article', { className: 'filme' }, poster(f), el('p', { className: 'apoio', textContent: edicao.nome }), el('h1', { textContent: f.titulo, tabIndex: -1 }),
     ...(f.original ? [el('p', { className: 'original', textContent: f.original })] : []),
     el('div', { className: 'acoes' }, ver, link),
     el('div', { className: 'progresso' }, el('span', { textContent: `Sua maratona do ${edicao.nome}` }), conta(edicao.id), barra(edicao.id)),
@@ -257,11 +260,9 @@ function telaFilme(edicao, f) {
     el('dl', {}, ...em.map(([nome, detalhe]) => el('div', {}, ...retrato(detalhe), el('dt', { textContent: nome }), el('dd', { textContent: detalhe })))))];
 }
 
-// "oscar" soma as edições abertas; "oscar-2026" é uma edição; "oscar-2026/melhor-filme", uma categoria.
+// "oscar-2026" é uma edição; "oscar-2026/melhor-filme", uma categoria.
 function filmesDe(alvo) {
   const [id, categoria] = alvo.split('/');
-  const festival = FESTIVAIS.find((f) => f.id === id);
-  if (festival) return edicoesDe(festival).flatMap(filmesDaEdicao);
   const e = acompanhada(dados.edicoes.find((x) => x.id === id), ocultas);
   return categoria ? filmesDaCategoria(e.categorias.find((c) => c.id === categoria)) : filmesDaEdicao(e);
 }
@@ -318,6 +319,7 @@ try {
   filmes = new Map(dados.filmes.map((f) => [f.id, f]));
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+  $('mural').append(...dados.filmes.filter((f) => f.poster).slice(0, 60).map(poster));
   $('form-entrada').onsubmit = enviar;
   $('trocar').onclick = () => modoEntrada(!criando);
   $('sair').onclick = () => sb.auth.signOut({ scope: 'local' });
