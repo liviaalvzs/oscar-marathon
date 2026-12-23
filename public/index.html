@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maratona de filmes</title>
+  <meta name="description" content="Marque os filmes que você já viu do Oscar e de Cannes.">
+  <meta name="theme-color" content="#141d24">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23141d24'/><path d='M8 7h16v11H8z' fill='%23e6f3fc'/><path d='M5 14h3v7h16v-7h3v12H5z' fill='%237b8a95'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js" integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena" crossorigin="anonymous"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <p id="carregando" class="carregando" role="status">Carregando…</p>
+
+  <main id="entrada" class="entrada" hidden>
+    <h1>Maratona de filmes</h1>
+    <p class="apoio">Oscar e Cannes, um filme por vez. Marque o que já viu e veja quanto falta.</p>
+    <form id="form-entrada">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" autocomplete="current-password" required minlength="6" aria-describedby="dica-senha">
+      <p id="dica-senha" class="dica" hidden>Use pelo menos 6 caracteres e guarde a senha: ainda não há como recuperá-la por aqui.</p>
+      <p id="erro-entrada" class="erro" role="alert"></p>
+      <button id="enviar" class="principal">Entrar</button>
+    </form>
+    <p class="troca"><span id="troca-texto">Primeira vez aqui?</span> <button id="trocar" type="button" class="link">Criar conta</button></p>
+  </main>
+
+  <div id="maratona" hidden>
+    <header class="topo">
+      <a id="voltar" class="redondo" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></a>
+      <button id="sair" type="button" class="pilula">Sair</button>
+    </header>
+    <main id="tela"></main>
+    <footer>Listas e pôsteres da Wikipédia; os pôsteres pertencem aos seus detentores. <a href="creditos.html">Créditos das fotos</a>. Este site não tem ligação com a Academia, com o Festival de Cannes nem com o Letterboxd.</footer>
+  </div>
+  <dialog id="escolha" aria-label="Escolher o que acompanhar"></dialog>
+  <div id="aviso" class="aviso" role="alert" hidden></div>
+</body>
+</html>
