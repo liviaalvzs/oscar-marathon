@@ -33,5 +33,6 @@ npx wrangler pages deploy public --project-name oscar-marathon --branch main
 ## Limites
 
 - As categorias que a pessoa deixou de acompanhar ficam nos dados da conta (`user_metadata.ocultas`), não em tabela. Se ela mudar em dois aparelhos ao mesmo tempo, vale a última gravação.
-- Não há "esqueci a senha". Exige um serviço de envio de e-mail configurado no Supabase.
+- "Esqueci a senha" depende do envio de e-mail do Supabase. Sem SMTP próprio (Authentication > Emails > SMTP Settings), o link só chega a membros do projeto no Supabase.
+- O link leva ao Site URL configurado em Authentication > URL Configuration. Se o endereço do site mudar, atualize lá.
 - No plano gratuito, o Supabase pausa o projeto após uma semana sem uso.

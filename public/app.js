@@ -18,7 +18,10 @@ const FESTIVAIS = [
 let dados, filmes, sb;
 let usuario = null;
 let filtro = 'todos';
-let criando = false;
+let modo = 'entrar';
+// Quem chega pelo link do e-mail escolhe a senha antes de ver a maratona. Lido aqui porque o Supabase limpa o endereço.
+let recuperando = /[#&]type=recovery(&|$)/.test(location.hash);
+const linkVencido = /[#&]error=/.test(location.hash);
 let vistos = new Set(); // o que a tela mostra
 let salvos = new Set(); // o que o banco confirmou
 let ocultas = new Set(); // categorias que a pessoa não acompanha, como "oscar-2026/melhor-som"
@@ -34,32 +37,69 @@ const ERROS = {
   email_address_invalid: 'Esse e-mail não é válido.',
   validation_failed: 'Confira o e-mail e a senha.',
   over_request_rate_limit: 'Muitas tentativas seguidas. Espere um pouco e tente de novo.',
+  same_password: 'Essa já é a sua senha atual. Escolha outra ou recarregue a página para continuar.',
+  over_email_send_rate_limit: 'O limite de e-mails foi atingido. Tente de novo daqui a uma hora.',
+  email_address_not_authorized: 'Ainda não é possível enviar o link para esse e-mail.',
   signup_disabled: 'A criação de contas está desligada.',
 };
 
-function modoEntrada(criar) {
-  criando = criar;
-  $('enviar').textContent = criar ? 'Criar conta' : 'Entrar';
-  $('troca-texto').textContent = criar ? 'Já tem conta?' : 'Primeira vez aqui?';
-  $('trocar').textContent = criar ? 'Entrar' : 'Criar conta';
-  $('senha').autocomplete = criar ? 'new-password' : 'current-password';
-  $('dica-senha').hidden = !criar;
+const MODOS = {
+  entrar: { botao: 'Entrar', pergunta: 'Primeira vez aqui?', trocar: 'Criar conta', vaiPara: 'criar' },
+  criar: { botao: 'Criar conta', pergunta: 'Já tem conta?', trocar: 'Entrar', vaiPara: 'entrar' },
+  esqueci: { botao: 'Enviar link', pergunta: 'Lembrou a senha?', trocar: 'Entrar', vaiPara: 'entrar' },
+  nova: { botao: 'Salvar nova senha' },
+};
+
+function modoEntrada(novo) {
+  modo = novo;
+  const m = MODOS[modo];
+  $('enviar').textContent = m.botao;
+  $('troca').hidden = !m.trocar;
+  $('troca-texto').textContent = m.pergunta ?? '';
+  $('trocar').textContent = m.trocar ?? '';
+  $('esqueci').hidden = modo !== 'entrar';
+  $('campo-email').hidden = modo === 'nova';
+  $('email').disabled = modo === 'nova';
+  $('campo-senha').hidden = modo === 'esqueci';
+  $('senha').disabled = modo === 'esqueci';
+  $('senha').autocomplete = modo === 'entrar' ? 'current-password' : 'new-password';
+  $('rotulo-senha').textContent = modo === 'nova' ? 'Nova senha' : 'Senha';
+  $('dica-senha').hidden = modo === 'entrar' || modo === 'esqueci';
   $('erro-entrada').textContent = '';
+  $('ok-entrada').textContent = '';
 }
 
 async function enviar(evento) {
   evento.preventDefault();
   $('erro-entrada').textContent = '';
+  $('ok-entrada').textContent = '';
   $('enviar').disabled = true;
-  const conta = { email: $('email').value.trim(), password: $('senha').value };
-  const { data, error } = criando ? await sb.auth.signUp(conta) : await sb.auth.signInWithPassword(conta);
+  const email = $('email').value.trim();
+  const password = $('senha').value;
+  const { data, error } = await {
+    entrar: () => sb.auth.signInWithPassword({ email, password }),
+    criar: () => sb.auth.signUp({ email, password }),
+    esqueci: () => sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/` }),
+    nova: () => sb.auth.updateUser({ password }),
+  }[modo]();
   $('enviar').disabled = false;
   if (error) $('erro-entrada').textContent = ERROS[error.code] ?? 'Não foi possível continuar. Confira a conexão e tente de novo.';
-  else if (!data.session) $('erro-entrada').textContent = 'Conta criada. Confirme pelo link enviado ao seu e-mail e depois entre.';
+  else if (modo === 'esqueci') $('ok-entrada').textContent = 'Se houver uma conta com esse e-mail, o link para criar outra senha chega em instantes. Confira também o spam.';
+  else if (modo === 'nova') {
+    recuperando = false;
+    $('form-entrada').reset();
+    mudouSessao((await sb.auth.getSession()).data.session);
+  } else if (!data.session) $('erro-entrada').textContent = 'Conta criada. Confirme pelo link enviado ao seu e-mail e depois entre.';
   else $('form-entrada').reset();
 }
 
 async function mudouSessao(sessao) {
+  if (sessao && recuperando) {
+    $('carregando').hidden = true;
+    $('entrada').hidden = false;
+    if (modo !== 'nova') modoEntrada('nova');
+    return;
+  }
   const novo = sessao?.user.id ?? null;
   if (novo && novo === usuario) return; // só renovou a sessão
   usuario = novo;
@@ -69,7 +109,11 @@ async function mudouSessao(sessao) {
   $('entrada').hidden = Boolean(novo);
   $('maratona').hidden = true;
   $('carregando').hidden = !novo;
-  if (!novo) return modoEntrada(false);
+  if (!novo) {
+    modoEntrada(linkVencido ? 'esqueci' : 'entrar');
+    if (linkVencido) $('erro-entrada').textContent = 'Esse link venceu ou já foi usado. Peça outro.';
+    return;
+  }
 
   const [{ data, error }, conta] = await Promise.all([sb.from('vistos').select('filme_id'), sb.auth.getUser()]);
   if (usuario !== novo) return; // trocou de conta enquanto carregava
@@ -321,7 +365,8 @@ try {
 
   $('mural').append(...dados.filmes.filter((f) => f.poster).slice(0, 60).map(poster));
   $('form-entrada').onsubmit = enviar;
-  $('trocar').onclick = () => modoEntrada(!criando);
+  $('trocar').onclick = () => modoEntrada(MODOS[modo].vaiPara);
+  $('esqueci').onclick = () => { modoEntrada('esqueci'); $('email').focus(); };
   $('sair').onclick = () => sb.auth.signOut({ scope: 'local' });
   history.scrollRestoration = 'manual';
   addEventListener('scroll', () => { rolagem[rota] = scrollY; }, { passive: true });

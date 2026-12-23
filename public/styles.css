@@ -33,6 +33,8 @@ svg { width: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke
 .erro:empty { display: none; }
 .principal { width: 100%; padding: .95rem; border: 0; border-radius: 99px; background: var(--gelo); color: var(--tinta); font-weight: 600; }
 .principal:disabled { opacity: .6; cursor: wait; }
+.ok { color: #bfe6cf; }
+.esqueci { align-self: flex-start; margin-top: -1rem; }
 .troca { color: var(--apagado); }
 .troca .link { color: #fff; }
 

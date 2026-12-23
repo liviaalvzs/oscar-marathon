@@ -22,15 +22,21 @@
     <h1>Maratona de filmes</h1>
     <p class="apoio">Oscar e Cannes, um filme por vez. Marque o que já viu e veja quanto falta.</p>
     <form id="form-entrada">
-      <label for="email">E-mail</label>
-      <input id="email" type="email" autocomplete="email" required>
-      <label for="senha">Senha</label>
-      <input id="senha" type="password" autocomplete="current-password" required minlength="6" aria-describedby="dica-senha">
-      <p id="dica-senha" class="dica" hidden>Use pelo menos 6 caracteres e guarde a senha: ainda não há como recuperá-la por aqui.</p>
+      <div id="campo-email">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="email" required>
+      </div>
+      <div id="campo-senha">
+        <label id="rotulo-senha" for="senha">Senha</label>
+        <input id="senha" type="password" autocomplete="current-password" required minlength="6" aria-describedby="dica-senha">
+        <p id="dica-senha" class="dica" hidden>Use pelo menos 6 caracteres.</p>
+      </div>
       <p id="erro-entrada" class="erro" role="alert"></p>
+      <p id="ok-entrada" class="erro ok" role="status"></p>
       <button id="enviar" class="principal">Entrar</button>
     </form>
-    <p class="troca"><span id="troca-texto">Primeira vez aqui?</span> <button id="trocar" type="button" class="link">Criar conta</button></p>
+    <p id="troca" class="troca"><span id="troca-texto">Primeira vez aqui?</span> <button id="trocar" type="button" class="link">Criar conta</button></p>
+    <button id="esqueci" type="button" class="link esqueci">Esqueci a senha</button>
   </main>
 
   <div id="maratona" hidden>
